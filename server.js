@@ -36,7 +36,7 @@ app.use("/images", function (request, response) {
 	response.status(404).json({ error: "Image " + request.url + " does not exist" });
 });
 
-app.use("/", function (request, response) {
+app.get("/", function (request, response) {
 	response.send("Server is live");
 });
 
