@@ -54,6 +54,21 @@ app.get("/lessons", async function (request, response) {
 	}
 });
 
+app.get("/altlessons", async function (request, response) {
+	try {
+		if (!(await collectionExists("lessons"))) {
+			return response.status(404).json({ error: "Lessons collection is not available in the database" });
+		}
+		let collection = db.collection("lessons");
+		let results = await collection.find({ availability: { $gte: 1 } }).toArray();
+		//$gte means greater than or equal to and this is mongodb's operator that filters out lessons that have availability less than 1.
+		response.send(results);
+	} catch (err) {
+		console.error(err);
+		response.status(500).json({ error: "Failed to load available lessons" });
+	}
+});
+
 app.post("/orders", async function (request, response) {
 	try {
 		if (!(await collectionExists("orders"))) {
@@ -61,6 +76,25 @@ app.post("/orders", async function (request, response) {
 		}
 		var body = request.body;
 		let collection = db.collection("orders");
+		let result = await collection.insertOne(body);
+		response.send(result);
+	} catch (err) {
+		console.error(err);
+		response.status(500).json({ error: "Failed to save order" });
+	}
+});
+
+app.post("/altorders", async function (request, response) {
+	try {
+		if (!(await collectionExists("orders"))) {
+			return response.status(404).json({ error: "Orders collection is not available in the database" });
+		}
+		var body = request.body;
+		let collection = db.collection("orders");
+		let existingOrder = await collection.findOne({ telephone: body.telephone });
+		if (existingOrder) {
+			return response.status(409).json({ error: "An order with this telephone number already exists" });
+		}
 		let result = await collection.insertOne(body);
 		response.send(result);
 	} catch (err) {
