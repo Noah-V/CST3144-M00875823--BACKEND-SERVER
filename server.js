@@ -8,16 +8,6 @@ const uri = process.env.MONGODB_PREFIX + process.env.MONGODB_USERNAME + ":" + pr
 const client = new MongoClient(uri);
 const db = client.db("fullstack-lessons");
 
-async function connectToMongoDB() {
-	try {
-		await client.connect();
-		console.log("MongoDB connection done");
-		return client;
-	} catch (err) {
-		console.dir(err);
-	}
-}
-
 async function collectionExists(name) {
 	const collections = await db.listCollections({ name: name }).toArray();
 	console.log(
@@ -27,10 +17,8 @@ async function collectionExists(name) {
 	return collections.length > 0;
 }
 
-connectToMongoDB();
-
 var app = express();
-const PORT = 3000;
+const PORT = process.env.PORT || 3000;
 
 app.set("json spaces", 2);
 app.use(cors());
@@ -109,6 +97,18 @@ app.use(function (request, response) {
 	response.status(404).json({ error: "Route " + request.url + " is not available" });
 });
 
-app.listen(PORT, function () {
-	console.log("App is live at", PORT);
-});
+async function startServer() {
+	try {
+		await client.connect();
+		console.log("MongoDb connection done");
+
+		app.listen(PORT, function () {
+			console.log("App is live at", PORT);
+		});
+	} catch (err) {
+		console.error("Failed to connect to MongoDB:", err);
+		process.exit(1);
+	}
+}
+
+startServer();
