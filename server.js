@@ -20,6 +20,10 @@ async function connectToMongoDB() {
 
 async function collectionExists(name) {
 	const collections = await db.listCollections({ name: name }).toArray();
+	console.log(
+		"Collections in the database:",
+		collections.map((collection) => collection.name),
+	);
 	return collections.length > 0;
 }
 
@@ -33,7 +37,7 @@ app.use(cors());
 app.use(express.json());
 
 app.use(function (request, response, next) {
-	console.log("[" + new Date().toLocaleString() + "] Incoming " + request.method + " request to " + request.url);
+	console.log("Incoming " + request.method + " request to " + request.url);
 	next();
 });
 
@@ -54,7 +58,7 @@ app.get("/lessons", async function (request, response) {
 		response.send(results);
 	} catch (err) {
 		console.error(err);
-		response.status(500).json({ error: "Failed to load lessons from the server" });
+		response.status(500).json({ error: "Failed to load lessons" });
 	}
 });
 
@@ -69,7 +73,7 @@ app.post("/orders", async function (request, response) {
 		response.send(result);
 	} catch (err) {
 		console.error(err);
-		response.status(500).json({ error: "Failed to save order to the server" });
+		response.status(500).json({ error: "Failed to save order" });
 	}
 });
 
