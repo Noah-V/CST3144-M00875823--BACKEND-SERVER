@@ -36,6 +36,10 @@ app.use("/images", function (request, response) {
 	response.status(404).json({ error: "Image " + request.url + " does not exist" });
 });
 
+app.use("/", function (request, response) {
+	response.send("Server is live");
+});
+
 app.get("/lessons", async function (request, response) {
 	try {
 		if (!(await collectionExists("lessons"))) {
