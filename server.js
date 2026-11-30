@@ -107,20 +107,24 @@ app.post("/altorders", async function (request, response) {
 app.put("/lessons/:_id", async function (request, response) {
 	var body = request.body;
 	let collection = db.collection("lessons");
-	let requestId = request.params._id;
+	let requestIds = request.params._id.split(",").map((id) => id.trim());
 	try {
 		if (!(await collectionExists("lessons"))) {
 			return response.status(404).json({ error: "Lessons collection is not available in the database" });
 		}
-		if (!ObjectId.isValid(requestId)) {
-			return response.status(400).json({ error: "Invalid lesson ID" });
+		for (let i = 0; i < requestIds.length; i++) {
+			if (!ObjectId.isValid(requestIds[i])) {
+				return response.status(400).json({ error: "Invalid lesson ID: " + requestIds[i] });
+			}
 		}
 
-		const query = { _id: new ObjectId(requestId) };
+		let objectIds = requestIds.map((id) => new ObjectId(id));
+
+		const query = { _id: { $in: objectIds } };
 		const updates = {
 			$set: body,
 		};
-		let result = await collection.updateOne(query, updates);
+		let result = await collection.updateMany(query, updates);
 		if (result.matchedCount === 0) {
 			return response.status(404).json({ error: "Lesson not found" });
 		}
