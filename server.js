@@ -10,6 +10,7 @@ const db = client.db("fullstack-lessons");
 
 async function collectionExists(name) {
 	const collections = await db.listCollections({ name: name }).toArray();
+	console.log(collections);
 	console.log(
 		"Collections in the database:",
 		collections.map((collection) => collection.name),
@@ -137,7 +138,7 @@ app.get("/orders", async function (request, response) {
 	}
 
 	const collection = db.collection("orders");
-	const response = await collection.find({}).toArray();
+	const results = await collection.find({}).toArray();
 	console.log(response);
 	return response;
 });
