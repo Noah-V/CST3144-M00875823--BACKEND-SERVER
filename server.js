@@ -112,10 +112,39 @@ app.put("/lessons/:_id", async function (request, response) {
 		if (!(await collectionExists("lessons"))) {
 			return response.status(404).json({ error: "Lessons collection is not available in the database" });
 		}
+
 		for (let i = 0; i < requestIds.length; i++) {
 			if (!ObjectId.isValid(requestIds[i])) {
 				return response.status(400).json({ error: "Invalid lesson ID: " + requestIds[i] });
 			}
+		}
+
+		if (Array.isArray(body)) {
+			if (body.length !== requestIds.length) {
+				return response.status(400).json({ error: "Number of update objects must match number of lesson IDs" });
+			}
+			let totalMatched = 0;
+			let totalModified = 0;
+			for (let i = 0; i < requestIds.length; i++) {
+				const query = { _id: new ObjectId(requestIds[i]) };
+				const updates = {
+					$set: body[i],
+				};
+				let singleResult = await collection.updateOne(query, updates);
+				totalMatched += singleResult.matchedCount;
+				totalModified += singleResult.modifiedCount;
+			}
+			if (totalMatched === 0) {
+				return response.status(404).json({ error: "Lesson not found" });
+			}
+			let result = {
+				acknowledged: true,
+				matchedCount: totalMatched,
+				modifiedCount: totalModified,
+			};
+			response.send(result);
+			console.log(result);
+			return;
 		}
 
 		let objectIds = requestIds.map((id) => new ObjectId(id));
@@ -137,7 +166,7 @@ app.put("/lessons/:_id", async function (request, response) {
 });
 
 app.get("/orders", async function (request, response) {
-	if (!collectionExists("orders")) {
+	if (await !collectionExists("orders")) {
 		return response.status(404).json({ error: "Orders collection does not exist" });
 	}
 
