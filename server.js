@@ -166,30 +166,39 @@ app.put("/lessons/:_id", async function (request, response) {
 });
 
 app.get("/orders", async function (request, response) {
-	if (await !collectionExists("orders")) {
-		return response.status(404).json({ error: "Orders collection does not exist" });
+	try {
+		if (!(await collectionExists("orders"))) {
+			return response.status(404).json({ error: "Orders collection does not exist" });
+		}
+		const collection = db.collection("orders");
+		const results = await collection.find({}).toArray();
+		response.send(results);
+	} catch (err) {
+		console.error(err);
+		response.status(500).json({ error: "Failed to load orders" });
 	}
-
-	const collection = db.collection("orders");
-	const results = await collection.find({}).toArray();
-	console.log(results);
-	return results;
 });
 
-app.delete("/lessons/:id", async function (request, response) {
-	const requestId = request.params._id;
+app.delete("/orders/:id", async function (request, response) {
+	const requestId = request.params.id;
 	try {
-		if (!collectionExists("orders")) {
-			return response.status(400).json({ error: "Collection does not exist" });
+		if (!(await collectionExists("orders"))) {
+			return response.status(404).json({ error: "Orders collection does not exist" });
 		}
-
+		if (!ObjectId.isValid(requestId)) {
+			return response.status(400).json({ error: "Invalid order ID" });
+		}
 		const query = { _id: new ObjectId(requestId) };
 		const collection = db.collection("orders");
 		let result = await collection.deleteOne(query);
+		if (result.deletedCount === 0) {
+			return response.status(404).json({ error: "Order not found" });
+		}
 		console.log(result);
-		response.send(result).status(200);
+		response.status(200).send(result);
 	} catch (error) {
-		response.status(500).json({ error: "Failed" });
+		console.error(error);
+		response.status(500).json({ error: "Failed to delete order" });
 	}
 });
 
