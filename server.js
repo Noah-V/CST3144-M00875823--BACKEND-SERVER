@@ -202,6 +202,108 @@ app.delete("/orders/:id", async function (request, response) {
 	}
 });
 
+app.get("/search", async function (request, response) {
+	try {
+		if (!(await collectionExists("lessons"))) {
+			return response.status(404).json({ error: "Lessons collection is not available in the database" });
+		}
+		let collection = db.collection("lessons");
+		let q = (request.query.q || "").trim();
+		if (q === "") {
+			let allLessons = await collection.find({}).toArray();
+			return response.send(allLessons);
+		}
+		let safeQuery = q.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+		let regex = new RegExp(safeQuery, "i");
+		let results = await collection
+			.find({
+				$or: [
+					{ subject: regex },
+					{ location: regex },
+					{ price: regex },
+					{ $expr: { $regexMatch: { input: { $toString: "$availability" }, regex: safeQuery, options: "i" } } },
+					{ $expr: { $regexMatch: { input: { $toString: "$price" }, regex: safeQuery, options: "i" } } },
+				],
+			})
+			.toArray();
+		response.send(results);
+	} catch (err) {
+		console.error(err);
+		response.status(500).json({ error: "Failed to search lessons" });
+	}
+});
+
+app.get("/teachers", async function (request, response) {
+	try {
+		if (!(await collectionExists("teachers"))) {
+			return response.status(404).json({ error: "Teachers collection is not available in the database" });
+		}
+		let collection = db.collection("teachers");
+		let results = await collection.find({}).toArray();
+		response.send(results);
+	} catch (err) {
+		console.error(err);
+		response.status(500).json({ error: "Failed to load teachers" });
+	}
+});
+
+app.get("/teachers/:id/lessons", async function (request, response) {
+	try {
+		if (!(await collectionExists("teachers")) || !(await collectionExists("lessons"))) {
+			return response.status(404).json({ error: "Required collections are not available in the database" });
+		}
+		let teachersCollection = db.collection("teachers");
+		let lessonsCollection = db.collection("lessons");
+		let rawId = request.params.id;
+		let teacherQuery = ObjectId.isValid(rawId) ? { _id: new ObjectId(rawId) } : { id: Number(rawId) };
+		let teacher = await teachersCollection.findOne(teacherQuery);
+		if (!teacher) {
+			return response.status(404).json({ error: "Teacher not found" });
+		}
+		let results = await lessonsCollection.find({ id: { $in: teacher.lessonIDs || [] } }).toArray();
+		response.send(results);
+	} catch (err) {
+		console.error(err);
+		response.status(500).json({ error: "Failed to load teacher lessons" });
+	}
+});
+
+app.get("/enrolment/:lessonid", async function (request, response) {
+	try {
+		if (!(await collectionExists("orders"))) {
+			return response.status(404).json({ error: "Orders collection is not available in the database" });
+		}
+		let rawId = request.params.lessonid;
+		let lessonId = Number(rawId);
+		if (ObjectId.isValid(rawId)) {
+			let lesson = await db.collection("lessons").findOne({ _id: new ObjectId(rawId) });
+			if (!lesson) {
+				return response.status(404).json({ error: "Lesson not found" });
+			}
+			lessonId = lesson.id;
+		}
+		if (isNaN(lessonId)) {
+			return response.status(400).json({ error: "Invalid lesson ID" });
+		}
+		let ordersCollection = db.collection("orders");
+		let orders = await ordersCollection.find({ lessonIDs: lessonId }).toArray();
+		let enrolment = 0;
+		for (let i = 0; i < orders.length; i++) {
+			if (Array.isArray(orders[i].lessonIDs)) {
+				for (let j = 0; j < orders[i].lessonIDs.length; j++) {
+					if (orders[i].lessonIDs[j] === lessonId) {
+						enrolment += 1;
+					}
+				}
+			}
+		}
+		response.json({ lessonId: lessonId, enrolment: enrolment });
+	} catch (err) {
+		console.error(err);
+		response.status(500).json({ error: "Failed to calculate enrolment" });
+	}
+});
+
 app.use(function (request, response) {
 	response.status(404).json({ error: "Route " + request.url + " is not available" });
 });

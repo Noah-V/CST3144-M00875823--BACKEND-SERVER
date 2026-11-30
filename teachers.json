@@ -1,0 +1,26 @@
+[
+  {
+    "id": 1,
+    "firstName": "Mark",
+    "lastName": "Jones",
+    "lessonIDs": [1001, 1005, 1009, 1010]
+  },
+  {
+    "id": 2,
+    "firstName": "Sarah",
+    "lastName": "Patel",
+    "lessonIDs": [1002, 1004]
+  },
+  {
+    "id": 3,
+    "firstName": "David",
+    "lastName": "Clarke",
+    "lessonIDs": [1003, 1006, 1007]
+  },
+  {
+    "id": 4,
+    "firstName": "Amina",
+    "lastName": "Hassan",
+    "lessonIDs": [1008]
+  }
+]
