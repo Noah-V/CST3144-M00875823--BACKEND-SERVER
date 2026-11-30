@@ -139,8 +139,8 @@ app.get("/orders", async function (request, response) {
 
 	const collection = db.collection("orders");
 	const results = await collection.find({}).toArray();
-	console.log(response);
-	return response;
+	console.log(results);
+	return results;
 });
 
 app.delete("/lessons/:id", async function (request, response) {
