@@ -131,6 +131,34 @@ app.put("/lessons/:_id", async function (request, response) {
 	}
 });
 
+app.get("/orders", async function (request, response) {
+	if (!collectionExists("orders")) {
+		return response.status(404).json({ error: "Orders collection does not exist" });
+	}
+
+	const collection = db.collection("orders");
+	const response = await collection.find({}).toArray();
+	console.log(response);
+	return response;
+});
+
+app.delete("/lessons/:id", async function (request, response) {
+	const requestId = request.params._id;
+	try {
+		if (!collectionExists("orders")) {
+			return response.status(400).json({ error: "Collection does not exist" });
+		}
+
+		const query = { _id: new ObjectId(requestId) };
+		const collection = db.collection("orders");
+		let result = await collection.deleteOne(query);
+		console.log(result);
+		response.send(result).status(200);
+	} catch (error) {
+		response.status(500).json({ error: "Failed" });
+	}
+});
+
 app.use(function (request, response) {
 	response.status(404).json({ error: "Route " + request.url + " is not available" });
 });
